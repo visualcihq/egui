@@ -1119,17 +1119,20 @@ fn galley_from_rows(
         for glyph in &mut row.glyphs {
             let format = &job.sections[glyph.section_index as usize].format;
 
-            // `font_ascent` is the ascent of the *primary* face, i.e. this row's
-            // baseline. Every glyph goes on it, whichever fallback face it came from,
-            // so that mixed scripts (latin and CJK, say) share one baseline.
-            glyph.pos.y = glyph.font_ascent
+            glyph.pos.y = glyph.font_face_ascent
+
                 // Apply valign to the difference in height of the entire row,
                 // and the line height of this glyph (which is the font height, unless explicitly set):
                 + format.valign.to_factor() * (max_row_height - glyph.line_height)
+
                 // If the line height was set explicitly (e.g. taller than the font),
                 // we always center the text within that line height, like CSS does.
                 // When `line_height` is not set, this is zero.
-                + 0.5 * (glyph.line_height - glyph.font_height);
+                + 0.5 * (glyph.line_height - glyph.font_height)
+
+                // When mixing different `FontImpl` (e.g. latin and emojis),
+                // we always center the difference:
+                + 0.5 * (glyph.font_height - glyph.font_face_height);
 
             glyph.pos.y = point_scale.round_to_pixel(glyph.pos.y);
         }
